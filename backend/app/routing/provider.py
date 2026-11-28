@@ -1,7 +1,10 @@
 from dataclasses import dataclass
+import logging
 import math
 from typing import Protocol
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -130,6 +133,8 @@ class OpenRouteServiceMatrixProvider:
         }
         payload = {
             "coordinates": [[lng, lat] for lng, lat in coords_lng_lat],
+            # -1: bina içi GPS koordinatlarını bile en yakın gerçek araç yoluna otomatik oturtur
+            "radiuses": [-1] * len(coords_lng_lat),
         }
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(url, headers=headers, json=payload)
@@ -149,12 +154,38 @@ class OpenRouteServiceMatrixProvider:
         )
 
 
+class OsrmPublicDirectionsProvider:
+    """Free OpenStreetMap OSRM street-routing fallback so routes still follow real roads."""
+
+    BASE_URL = "https://router.project-osrm.org"
+
+    async def get_directions_linestring(
+        self, coords_lng_lat: list[tuple[float, float]]
+    ) -> DirectionsResult:
+        coord_str = ";".join(f"{lng},{lat}" for lng, lat in coords_lng_lat)
+        url = f"{self.BASE_URL}/route/v1/driving/{coord_str}"
+        params = {"overview": "full", "geometries": "geojson"}
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.get(url, params=params)
+            resp.raise_for_status()
+            data = resp.json()
+        route = data["routes"][0]
+        coords = route["geometry"]["coordinates"]
+        return DirectionsResult(
+            coordinates=[[float(pt[0]), float(pt[1])] for pt in coords],
+            distance_m=int(round(float(route.get("distance", 0.0)))),
+            duration_s=int(round(float(route.get("duration", 0.0)))),
+            is_fallback=False,
+        )
+
+
 class ResilientMatrixProvider:
-    """Uses OpenRouteService when ORS_API_KEY is configured, gracefully falling back to Haversine."""
+    """Uses OpenRouteService -> OSRM real streets -> Haversine offline fallback."""
 
     def __init__(self, ors_api_key: str, ors_base_url: str) -> None:
         self._ors_key = ors_api_key.strip()
         self._ors = OpenRouteServiceMatrixProvider(self._ors_key, ors_base_url) if self._ors_key else None
+        self._osrm = OsrmPublicDirectionsProvider()
         self._fallback = HaversineMatrixProvider()
 
     async def get_distance_duration_matrix(
@@ -163,8 +194,8 @@ class ResilientMatrixProvider:
         if self._ors is not None:
             try:
                 return await self._ors.get_distance_duration_matrix(coords_lng_lat)
-            except (httpx.HTTPError, KeyError, IndexError, ValueError):
-                pass
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                logger.warning("ORS matrix hatası, yedek hesaplamaya geçiliyor: %s", exc)
         return await self._fallback.get_distance_duration_matrix(coords_lng_lat)
 
     async def get_directions_linestring(
@@ -173,6 +204,10 @@ class ResilientMatrixProvider:
         if self._ors is not None:
             try:
                 return await self._ors.get_directions_linestring(coords_lng_lat)
-            except (httpx.HTTPError, KeyError, IndexError, ValueError):
-                pass
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                logger.warning("ORS directions hatası, OSRM gerçek sokak rotasına geçiliyor: %s", exc)
+            try:
+                return await self._osrm.get_directions_linestring(coords_lng_lat)
+            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                logger.warning("OSRM directions hatası, çevrimdışı yedeğe geçiliyor: %s", exc)
         return await self._fallback.get_directions_linestring(coords_lng_lat)
