@@ -1,11 +1,12 @@
 import { create } from 'zustand';
+import type { RoutePlan } from '../shared/types';
 
 type AppState = {
-  neighborhoodId: string;
-  setNeighborhoodId: (id: string) => void;
+  activeRoute: RoutePlan | null;
+  setActiveRoute: (route: RoutePlan | null) => void;
 };
 
 export const useAppStore = create<AppState>((set) => ({
-  neighborhoodId: '',
-  setNeighborhoodId: (neighborhoodId) => set({ neighborhoodId }),
+  activeRoute: null,
+  setActiveRoute: (activeRoute) => set({ activeRoute }),
 }));

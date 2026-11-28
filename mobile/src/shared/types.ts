@@ -4,13 +4,10 @@ export type Coordinates = { lat: number; lng: number };
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type ReportMonths = 1 | 3 | 6;
 
-export type NewContainer = Coordinates & {
+export type Container = Coordinates & {
   neighborhood_id: string;
   code: string;
   capacity_liters: number;
-};
-
-export type Container = NewContainer & {
   id: string;
   last_fill_level: FillLevel | null;
   last_status_label: StatusLabel | null;
@@ -34,17 +31,19 @@ export type RoutePlan = {
   route_id: string | null;
   total_distance_meters: number;
   estimated_duration_seconds: number;
-  ordered_stops: unknown[];
+  ordered_stops: (Coordinates & { order: number; container_id: string; code: string; fill_level: FillLevel })[];
   route_geometry: {
     type: 'LineString';
     coordinates: [longitude: number, latitude: number][];
-  } | null;
-  message?: string | null;
+  };
+  message: string;
 };
 
 export type NeighborhoodReport = {
   neighborhood_id: string;
   period_months: ReportMonths;
-  daily_trends: unknown[];
-  top_critical_containers: unknown[];
+  daily_trends: { day_of_week: number; day_name: string; avg_fill_level: number; risky_critical_count: number }[];
+  top_critical_containers: {
+    container_id: string; code: string; avg_fill_level: number; risky_critical_count: number;
+  }[];
 };
