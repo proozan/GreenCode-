@@ -25,3 +25,11 @@ KİLİTLİ API VE VERİ SÖZLEŞMESİ (Alan adlarını backend ekibiyle ortak ol
 - DİKKAT: route_geometry.coordinates GeoJSON formatında [lng, lat] gelir; haritada <Polyline> çizerken { latitude: c[1], longitude: c[0] } olarak dönüştür.
 
 Her adımda sadece mobile/ içi çalış.
+
+## Mobil uygulamayı çalıştırma
+
+1. Bu klasörde `npm ci` çalıştır.
+2. `.env.example` içindeki değişkenleri yerel `.env` dosyasına ekle. Supabase için istemciye açık anon anahtarını kullan. Fiziksel cihazda API adresi telefonun erişebildiği LAN veya HTTPS adresi olmalı.
+3. `npm start` ile Expo'yu başlat ve QR kodunu SDK 58 ile uyumlu Expo Go sürümünde aç.
+
+`npm run typecheck` TypeScript kontrolünü çalıştırır. Yeni konteyner formu, yakında bir konteyner varsa onun mahalle kimliğini önerir. Yakında konteyner bulunamazsa ilgili mahallenin UUID'sini gir.

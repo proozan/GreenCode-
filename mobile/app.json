@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "ECO_ROUTE",
+    "slug": "eco-route",
+    "scheme": "eco-route",
+    "plugins": ["expo-router", ["expo-location", {
+      "locationWhenInUsePermission": "ECO_ROUTE yakındaki konteynerleri bulmak için konumunuza erişir."
+    }]]
+  }
+}
