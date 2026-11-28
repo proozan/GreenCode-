@@ -273,24 +273,34 @@ def test_full_eco_route_lifecycle_containers_measurements_reports_and_cache_inva
 
     client = TestClient(app)
 
-    # 1. Yeni konteynerler ekle
-    c1 = client.post(
-        "/api/v1/containers",
-        json={"neighborhood_id": str(NEIGHBORHOOD_ID), "code": "KDK-001", "lat": 40.9862, "lng": 29.0255},
-    ).json()
-    c2 = client.post(
-        "/api/v1/containers",
-        json={"neighborhood_id": str(NEIGHBORHOOD_ID), "code": "KDK-002", "lat": 40.9845, "lng": 29.0281},
-    ).json()
+    # 1. Hazır (önceden tanımlı) konteynerler
+    c1_id = uuid4()
+    c2_id = uuid4()
+    store.containers[c1_id] = {
+        "id": c1_id,
+        "neighborhood_id": NEIGHBORHOOD_ID,
+        "code": "IAU-T01",
+        "lat": 40.99175,
+        "lng": 28.79750,
+        "capacity_liters": 800,
+    }
+    store.containers[c2_id] = {
+        "id": c2_id,
+        "neighborhood_id": NEIGHBORHOOD_ID,
+        "code": "IAU-T02",
+        "lat": 40.99210,
+        "lng": 28.79825,
+        "capacity_liters": 800,
+    }
 
-    # 2. Durum bildirimi yap (KDK-001 -> Riskli(4), KDK-002 -> Kritik(5))
+    # 2. Durum bildirimi yap (IAU-T01 -> Riskli(4), IAU-T02 -> Kritik(5))
     m1 = client.post(
         "/api/v1/measurements",
-        json={"container_id": c1["id"], "fill_level": 4, "status_label": "risky"},
+        json={"container_id": str(c1_id), "fill_level": 4, "status_label": "risky"},
     )
     m2 = client.post(
         "/api/v1/measurements",
-        json={"container_id": c2["id"], "fill_level": 5, "status_label": "critical"},
+        json={"container_id": str(c2_id), "fill_level": 5, "status_label": "critical"},
     )
     assert m1.status_code == 201 and m2.status_code == 201
 
@@ -298,13 +308,13 @@ def test_full_eco_route_lifecycle_containers_measurements_reports_and_cache_inva
     listed = client.get(f"/api/v1/containers?neighborhood_id={NEIGHBORHOOD_ID}").json()["containers"]
     assert len(listed) == 2
     assert {item["code"]: item["last_status_label"] for item in listed} == {
-        "KDK-001": "risky",
-        "KDK-002": "critical",
+        "IAU-T01": "risky",
+        "IAU-T02": "critical",
     }
 
     # 4. 6 aylık raporda kritik konteynerleri doğrula
     report = client.get(f"/api/v1/reports/neighborhood/{NEIGHBORHOOD_ID}?months=6").json()
-    assert [x["code"] for x in report["top_critical_containers"]] == ["KDK-002", "KDK-001"]
+    assert [x["code"] for x in report["top_critical_containers"]] == ["IAU-T02", "IAU-T01"]
 
     # 5. Rota oluştur -> 2 durak ve önbelleğe alındı
     route1 = client.post(
@@ -313,28 +323,28 @@ def test_full_eco_route_lifecycle_containers_measurements_reports_and_cache_inva
             "neighborhood_id": str(NEIGHBORHOOD_ID),
             "min_fill_level": 4,
             "mode": "realtime",
-            "start_location": {"lat": 40.9900, "lng": 29.0200},
+            "start_location": {"lat": 40.99175, "lng": 28.79750},
         },
     ).json()
     assert len(route1["ordered_stops"]) == 2
     assert len(store.route_plans) == 1
 
-    # 6. KDK-001 boşaltıldı (fill_level=1 -> "empty") -> BackgroundTasks önbelleği siler!
+    # 6. IAU-T01 boşaltıldı (fill_level=1 -> "empty") -> BackgroundTasks önbelleği siler!
     client.post(
         "/api/v1/measurements",
-        json={"container_id": c1["id"], "fill_level": 1, "status_label": "empty"},
+        json={"container_id": str(c1_id), "fill_level": 1, "status_label": "empty"},
     )
     assert len(store.route_plans) == 0
 
-    # 7. Yeni rota isteğinde artık sadece KDK-002 (Kritik) rotaya girer!
+    # 7. Yeni rota isteğinde artık sadece IAU-T02 (Kritik) rotaya girer!
     route2 = client.post(
         "/api/v1/routes/optimize",
         json={
             "neighborhood_id": str(NEIGHBORHOOD_ID),
             "min_fill_level": 4,
             "mode": "realtime",
-            "start_location": {"lat": 40.9900, "lng": 29.0200},
+            "start_location": {"lat": 40.99175, "lng": 28.79750},
         },
     ).json()
-    assert [s["code"] for s in route2["ordered_stops"]] == ["KDK-002"]
+    assert [s["code"] for s in route2["ordered_stops"]] == ["IAU-T02"]
     assert route2["route_id"] != route1["route_id"]

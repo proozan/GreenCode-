@@ -61,6 +61,9 @@ CREATE INDEX IF NOT EXISTS idx_fill_logs_dow_measured
 CREATE INDEX IF NOT EXISTS idx_fill_logs_user_id
     ON public.fill_logs (user_id);
 
+-- Önceden oluşturulmuş tabloda user_id NOT NULL ise seed ve anonim demo kayıtları için nullable yap
+ALTER TABLE public.fill_logs ALTER COLUMN user_id DROP NOT NULL;
+
 -- 4. Oluşturulan Rotalar / Önbellek (route_plans)
 CREATE TABLE IF NOT EXISTS public.route_plans (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -101,9 +104,6 @@ DROP POLICY IF EXISTS authenticated_insert_containers ON public.containers;
 CREATE POLICY authenticated_select_containers ON public.containers
     FOR SELECT TO authenticated
     USING ((SELECT auth.uid()) IS NOT NULL);
-CREATE POLICY authenticated_insert_containers ON public.containers
-    FOR INSERT TO authenticated
-    WITH CHECK ((SELECT auth.uid()) IS NOT NULL);
 
 DROP POLICY IF EXISTS authenticated_all_fill_logs ON public.fill_logs;
 DROP POLICY IF EXISTS authenticated_select_fill_logs ON public.fill_logs;

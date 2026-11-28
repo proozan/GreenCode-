@@ -2,10 +2,8 @@ from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.containers.schemas import ContainerItem, ContainerListResponse, CreateContainerRequest
+from app.containers.schemas import ContainerListResponse
 from app.containers.service import (
-    ContainerConflictError,
-    ContainerNotFoundError,
     ContainerService,
     InvalidBBoxError,
     get_container_service,
@@ -38,17 +36,3 @@ async def list_containers(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
-
-
-@router.post("", response_model=ContainerItem, status_code=status.HTTP_201_CREATED)
-async def create_container(
-    payload: CreateContainerRequest,
-    _user: AuthenticatedUser = Depends(get_current_user),
-    service: ContainerService = Depends(get_container_service),
-) -> ContainerItem:
-    try:
-        return await service.create_container(payload)
-    except ContainerConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except ContainerNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

@@ -175,50 +175,18 @@ def test_get_containers_by_bbox_and_rejects_partial_or_inverted_bbox():
     assert res_inverted.status_code == 422
 
 
-def test_post_container_creates_and_handles_duplicate_or_unknown_neighborhood():
+def test_post_container_is_disabled_read_only_catalog():
     client = _create_test_client()
 
-    res_created = client.post(
+    res = client.post(
         "/api/v1/containers",
         headers=_auth_header(),
         json={
             "neighborhood_id": str(NEIGHBORHOOD_ID),
-            "code": "KDK-002",
-            "lat": 40.9845,
-            "lng": 29.0281,
+            "code": "IAU-T99",
+            "lat": 40.99175,
+            "lng": 28.79750,
             "capacity_liters": 800,
         },
     )
-    assert res_created.status_code == 201
-    created = res_created.json()
-    assert created["code"] == "KDK-002"
-    assert created["capacity_liters"] == 800
-    assert created["last_fill_level"] is None
-
-    # Duplicate code -> 409
-    res_dup = client.post(
-        "/api/v1/containers",
-        headers=_auth_header(),
-        json={
-            "neighborhood_id": str(NEIGHBORHOOD_ID),
-            "code": "KDK-002",
-            "lat": 40.9845,
-            "lng": 29.0281,
-            "capacity_liters": 800,
-        },
-    )
-    assert res_dup.status_code == 409
-
-    # Unknown neighborhood -> 404
-    res_nf = client.post(
-        "/api/v1/containers",
-        headers=_auth_header(),
-        json={
-            "neighborhood_id": "99999999-9999-9999-9999-999999999999",
-            "code": "KDK-099",
-            "lat": 40.9845,
-            "lng": 29.0281,
-            "capacity_liters": 800,
-        },
-    )
-    assert res_nf.status_code == 404
+    assert res.status_code == 405
