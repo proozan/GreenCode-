@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ECO_ROUTE — İstanbul Aydın Üniversitesi (T Blok / Beşyol, Küçükçekmece)
--- Hazır 10 Konteyner + Başlangıç ve Tarihsel Doluluk Verisi (Idempotent)
+-- Hazır 10 Konteyner + Zengin 6 Aylık (7 Günlük) Kampüs Doluluk Geçmişi
 -- Merkez: T Blok (1. Akasya Sok., Beşyol Mah.) ≈ 40.99175, 28.79750
 -- ============================================================================
 
@@ -32,41 +32,80 @@ SET
     location = EXCLUDED.location,
     capacity_liters = EXCLUDED.capacity_liters;
 
--- 3. Başlangıç doluluk kayıtları (yalnızca bu konteynerlerde hiç kayıt yoksa ekle)
+-- 3. 6 Aylık (7 günün tamamını kapsayan ~140 kayıtlık) kampüs yoğunluk geçmişi (Idempotent)
+WITH history_base AS (
+    SELECT
+        c.id AS container_id,
+        c.code,
+        (NOW() - (d.days_ago || ' days')::interval) AS ts,
+        EXTRACT(DOW FROM (NOW() AT TIME ZONE 'Europe/Istanbul' - (d.days_ago || ' days')::interval))::smallint AS dow,
+        d.days_ago
+    FROM public.containers c
+    CROSS JOIN generate_series(2, 165, 11) AS d(days_ago)
+    WHERE c.neighborhood_id = '11111111-1111-1111-1111-111111111111'
+),
+scored AS (
+    SELECT
+        container_id,
+        ts,
+        dow,
+        -- Hafta içi (1..5) yoğun kampüs, hafta sonu (0, 6) daha sakin; T01/T04/T06/T02 kritik eğilimli
+        LEAST(5, GREATEST(1,
+            CASE
+                WHEN code IN ('IAU-T01', 'IAU-T04') THEN CASE WHEN dow BETWEEN 1 AND 5 THEN 5 ELSE 3 END
+                WHEN code IN ('IAU-T02', 'IAU-T06', 'IAU-T09') THEN CASE WHEN dow BETWEEN 1 AND 5 THEN 4 ELSE 2 END
+                WHEN code IN ('IAU-T03', 'IAU-T08') THEN CASE WHEN dow IN (1, 3, 5) THEN 4 ELSE 3 END
+                ELSE CASE WHEN dow BETWEEN 1 AND 5 THEN 2 ELSE 1 END
+            END
+            + CASE WHEN (days_ago % 3 = 0) AND dow IN (1, 4, 5) THEN 1 ELSE 0 END
+            - CASE WHEN (days_ago % 5 = 0) AND dow IN (0, 2) THEN 1 ELSE 0 END
+        ))::smallint AS lvl
+    FROM history_base
+)
+INSERT INTO public.fill_logs (container_id, fill_level, status_label, note, measured_at, day_of_week)
+SELECT
+    s.container_id,
+    s.lvl,
+    CASE s.lvl
+        WHEN 1 THEN 'empty'
+        WHEN 2 THEN 'low'
+        WHEN 3 THEN 'medium'
+        WHEN 4 THEN 'risky'
+        ELSE 'critical'
+    END,
+    'İAÜ 6 aylık örnek geçmiş',
+    s.ts,
+    s.dow
+FROM scored s
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.fill_logs fl WHERE fl.note = 'İAÜ 6 aylık örnek geçmiş'
+);
+
+-- 4. Güncel başlangıç durumları (haritada 5 rengin tamamı görünsün; zaten güncel kayıt varsa tekrar ekleme)
 INSERT INTO public.fill_logs (container_id, fill_level, status_label, note, measured_at, day_of_week)
 SELECT
     v.container_id,
     v.fill_level,
     v.status_label,
     v.note,
-    NOW() - (v.days_ago || ' days')::interval,
-    EXTRACT(DOW FROM (NOW() AT TIME ZONE 'Europe/Istanbul' - (v.days_ago || ' days')::interval))::smallint
+    NOW(),
+    EXTRACT(DOW FROM (NOW() AT TIME ZONE 'Europe/Istanbul'))::smallint
 FROM (
     VALUES
-        -- Güncel durumlar (haritada 5 rengin tamamı görünsün)
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001'::uuid, 5::smallint, 'critical', 'T Blok önü - Kritik dolu', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002'::uuid, 4::smallint, 'risky',    '1. Akasya Sok. doğu - Riskli', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003'::uuid, 3::smallint, 'medium',   'İnönü Cad. girişi - Orta', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004'::uuid, 5::smallint, 'critical', 'Kampüs otopark yanı - Kritik', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa005'::uuid, 2::smallint, 'low',      'Beşyol ara sokak - Az dolu', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa006'::uuid, 4::smallint, 'risky',    'Kafeterya çıkışı - Riskli', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa007'::uuid, 1::smallint, 'empty',    'Yeni boşaltıldı - Boş', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa008'::uuid, 3::smallint, 'medium',   'E-5 yan yol yakını - Orta', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa009'::uuid, 4::smallint, 'risky',    'Spor alanı çevresi - Riskli', 0),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa010'::uuid, 2::smallint, 'low',      'Kuzey çıkış - Az dolu', 0),
-        -- 1-3-6 aylık rapor grafikleri için geçmiş kayıtlar
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001'::uuid, 5::smallint, 'critical', 'Haftalık yoğunluk', 7),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001'::uuid, 4::smallint, 'risky',    'Haftalık yoğunluk', 14),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001'::uuid, 5::smallint, 'critical', 'Aylık yoğunluk', 35),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002'::uuid, 4::smallint, 'risky',    'Haftalık yoğunluk', 5),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002'::uuid, 4::smallint, 'risky',    'Aylık yoğunluk', 40),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004'::uuid, 5::smallint, 'critical', 'Haftalık yoğunluk', 3),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004'::uuid, 5::smallint, 'critical', 'Aylık yoğunluk', 65),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa006'::uuid, 4::smallint, 'risky',    'Haftalık yoğunluk', 10),
-        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa009'::uuid, 4::smallint, 'risky',    'Aylık yoğunluk', 110)
-) AS v(container_id, fill_level, status_label, note, days_ago)
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001'::uuid, 5::smallint, 'critical', 'T Blok önü - Kritik dolu'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002'::uuid, 4::smallint, 'risky',    '1. Akasya Sok. doğu - Riskli'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003'::uuid, 3::smallint, 'medium',   'İnönü Cad. girişi - Orta'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004'::uuid, 5::smallint, 'critical', 'Kampüs otopark yanı - Kritik'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa005'::uuid, 2::smallint, 'low',      'Beşyol ara sokak - Az dolu'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa006'::uuid, 4::smallint, 'risky',    'Kafeterya çıkışı - Riskli'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa007'::uuid, 1::smallint, 'empty',    'Yeni boşaltıldı - Boş'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa008'::uuid, 3::smallint, 'medium',   'E-5 yan yol yakını - Orta'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa009'::uuid, 4::smallint, 'risky',    'Spor alanı çevresi - Riskli'),
+        ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa010'::uuid, 2::smallint, 'low',      'Kuzey çıkış - Az dolu')
+) AS v(container_id, fill_level, status_label, note)
 WHERE NOT EXISTS (
-    SELECT 1 FROM public.fill_logs fl WHERE fl.container_id = v.container_id
+    SELECT 1 FROM public.fill_logs fl
+    WHERE fl.container_id = v.container_id AND fl.measured_at >= NOW() - INTERVAL '1 day'
 );
 
 -- Eski rota önbelleğini temizle
