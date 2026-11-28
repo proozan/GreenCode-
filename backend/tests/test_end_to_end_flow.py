@@ -122,6 +122,9 @@ class UnifiedInMemoryBackendStore:
     async def clear_route_cache_for_neighborhood(self, neighborhood_id: UUID) -> None:
         self.route_plans = [p for p in self.route_plans if p.neighborhood_id != neighborhood_id]
 
+    async def clear_route_plans_for_neighborhood(self, neighborhood_id: UUID) -> None:
+        self.route_plans = [p for p in self.route_plans if p.neighborhood_id != neighborhood_id]
+
     # --- ReportRepositoryProtocol & RoutingRepositoryProtocol ---
     async def neighborhood_exists(self, neighborhood_id: UUID) -> bool:
         return neighborhood_id in self.neighborhoods

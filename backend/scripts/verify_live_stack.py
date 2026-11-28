@@ -83,11 +83,16 @@ async def verify_live_stack() -> None:
             f"{len(route1.route_geometry.coordinates)} sokak noktası (Gerçek ORS)"
         )
 
-        # 4. İkinci çağrı Supabase route_plans önbelleğinden dönmeli
-        route1_cached = await routing_svc.optimize_route(req_rt)
-        assert route1_cached.route_id == route1.route_id
-        assert "Önbellekten" in route1_cached.message
-        print(f"[OK] 4/5 route_plans PostgreSQL önbellek isabeti doğrulandı (route_id={route1_cached.route_id})")
+        # 4. İkinci çağrı eski rotayı anlık silip taze rota oluşturmalı (tabloda yalnızca 1 kayıt kalır)
+        route1_fresh = await routing_svc.optimize_route(req_rt)
+        assert route1_fresh.route_id is not None and route1_fresh.route_id != route1.route_id
+        async with pool.acquire() as conn:
+            plan_count = await conn.fetchval(
+                "SELECT COUNT(*) FROM public.route_plans WHERE neighborhood_id = $1",
+                NEIGHBORHOOD_ID,
+            )
+        assert plan_count == 1, f"Eski rota silinmemiş! Kayıt sayısı: {plan_count}"
+        print(f"[OK] 4/5 Eski rota anlık silindi ve yeni rota yazıldı (route_id={route1_fresh.route_id}, toplam kayıt=1)")
 
         # 5. POST /routes/optimize (historical_prediction, Pazartesi=1)
         req_hist = OptimizeRouteRequest(

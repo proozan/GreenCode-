@@ -105,6 +105,9 @@ class InMemoryRoutingRepo:
                 return plan
         return None
 
+    async def clear_route_plans_for_neighborhood(self, neighborhood_id: UUID) -> None:
+        self.cached_plans = [p for p in self.cached_plans if p.neighborhood_id != neighborhood_id]
+
     async def save_route_plan(
         self,
         neighborhood_id: UUID,
@@ -258,14 +261,15 @@ def test_optimize_multiple_containers_prioritizes_critical_and_serves_second_cal
     assert provider.matrix_calls == 1
     assert provider.directions_calls == 1
 
-    # İkinci çağrı önbellekten (route_plans) dönmeli, harici API çağrısı artmamalı
+    # İkinci çağrı eski rotayı anlık silip taze rota oluşturmalı (tabloda yalnızca 1 güncel rota kalır)
     res2 = client.post("/api/v1/routes/optimize", headers=_auth_header(), json=payload)
     assert res2.status_code == 200
     body2 = res2.json()
-    assert body2["route_id"] == body1["route_id"]
+    assert body2["route_id"] != body1["route_id"]
+    assert len(repo.cached_plans) == 1
     assert [s["code"] for s in body2["ordered_stops"]] == ["KDK-002", "KDK-001"]
-    assert provider.matrix_calls == 1
-    assert provider.directions_calls == 1
+    assert provider.matrix_calls == 2
+    assert provider.directions_calls == 2
 
 
 def test_resilient_haversine_fallback_works_without_ors_api_key():

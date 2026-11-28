@@ -44,35 +44,8 @@ class RoutingService:
                 else compute_day_of_week(datetime.now(ISTANBUL_TZ))
             )
 
-        # 1. Önbellek kontrolü (plan.md Bölüm 6.1)
-        cached = await self._repo.get_cached_route_plan(
-            neighborhood_id=payload.neighborhood_id,
-            min_fill_level=payload.min_fill_level,
-            mode=payload.mode,
-            day_of_week=effective_dow,
-        )
-        if cached is not None and cached.ordered_container_ids:
-            by_id = await self._repo.get_containers_by_ids(cached.ordered_container_ids)
-            if len(by_id) == len(cached.ordered_container_ids):
-                stops = [
-                    OrderedStop(
-                        order=idx + 1,
-                        container_id=cid,
-                        code=by_id[cid].code,
-                        lat=by_id[cid].lat,
-                        lng=by_id[cid].lng,
-                        fill_level=by_id[cid].fill_level,
-                    )
-                    for idx, cid in enumerate(cached.ordered_container_ids)
-                ]
-                return OptimizeRouteResponse(
-                    route_id=cached.id,
-                    total_distance_meters=cached.total_distance_meters,
-                    estimated_duration_seconds=cached.estimated_duration_seconds,
-                    ordered_stops=stops,
-                    route_geometry=cached.route_geometry,
-                    message="Önbellekten güncel toplama rotası getirildi.",
-                )
+        # 1. Eski rota kayıtlarını anlık sil ve taze rota oluştur
+        await self._repo.clear_route_plans_for_neighborhood(payload.neighborhood_id)
 
         # 2. Eşik üstü konteynerleri çek
         if payload.mode == "realtime":

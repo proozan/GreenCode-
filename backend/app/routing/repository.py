@@ -17,6 +17,8 @@ class RoutingRepositoryProtocol(Protocol):
         day_of_week: Optional[int],
     ) -> Optional[CachedRoutePlan]: ...
 
+    async def clear_route_plans_for_neighborhood(self, neighborhood_id: UUID) -> None: ...
+
     async def save_route_plan(
         self,
         neighborhood_id: UUID,
@@ -100,6 +102,11 @@ class PostgresRoutingRepository:
             estimated_duration_seconds=int(row["estimated_duration_seconds"]),
             route_geometry=LineStringGeometry(**parsed_geom),
         )
+
+    async def clear_route_plans_for_neighborhood(self, neighborhood_id: UUID) -> None:
+        query = "DELETE FROM public.route_plans WHERE neighborhood_id = $1"
+        async with self._pool.acquire() as conn:
+            await conn.execute(query, neighborhood_id)
 
     async def save_route_plan(
         self,
