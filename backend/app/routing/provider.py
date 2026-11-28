@@ -86,7 +86,7 @@ class HaversineMatrixProvider:
 class OpenRouteServiceMatrixProvider:
     """OpenRouteService v2 Matrix & GeoJSON Directions adapter (strictly [lng, lat])."""
 
-    def __init__(self, api_key: str, base_url: str = "https://api.openrouteservice.org") -> None:
+    def __init__(self, api_key: str, base_url: str = "https://api.heigit.org/openrouteservice") -> None:
         self._api_key = api_key.strip()
         self._base_url = base_url.rstrip("/")
 

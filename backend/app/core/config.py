@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     database_url: str = ""
 
     ors_api_key: str = ""
-    ors_base_url: str = "https://api.openrouteservice.org"
+    ors_base_url: str = "https://api.heigit.org/openrouteservice"
 
     @property
     def cors_origin_list(self) -> list[str]:
