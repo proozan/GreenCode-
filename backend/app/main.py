@@ -7,6 +7,7 @@ from app.core.config import get_cached_settings
 from app.core.database import db_manager
 from app.measurements.router import router as measurements_router
 from app.reports.router import router as reports_router
+from app.routing.router import router as routing_router
 
 
 @asynccontextmanager
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     application.include_router(containers_router)
     application.include_router(measurements_router)
     application.include_router(reports_router)
+    application.include_router(routing_router)
 
     return application
 
