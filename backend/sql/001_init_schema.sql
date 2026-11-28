@@ -90,11 +90,14 @@ ALTER TABLE public.fill_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.route_plans ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS authenticated_all_neighborhoods ON public.neighborhoods;
+DROP POLICY IF EXISTS authenticated_select_neighborhoods ON public.neighborhoods;
 CREATE POLICY authenticated_select_neighborhoods ON public.neighborhoods
     FOR SELECT TO authenticated
     USING ((SELECT auth.uid()) IS NOT NULL);
 
 DROP POLICY IF EXISTS authenticated_all_containers ON public.containers;
+DROP POLICY IF EXISTS authenticated_select_containers ON public.containers;
+DROP POLICY IF EXISTS authenticated_insert_containers ON public.containers;
 CREATE POLICY authenticated_select_containers ON public.containers
     FOR SELECT TO authenticated
     USING ((SELECT auth.uid()) IS NOT NULL);
@@ -103,6 +106,10 @@ CREATE POLICY authenticated_insert_containers ON public.containers
     WITH CHECK ((SELECT auth.uid()) IS NOT NULL);
 
 DROP POLICY IF EXISTS authenticated_all_fill_logs ON public.fill_logs;
+DROP POLICY IF EXISTS authenticated_select_fill_logs ON public.fill_logs;
+DROP POLICY IF EXISTS authenticated_insert_own_fill_logs ON public.fill_logs;
+DROP POLICY IF EXISTS authenticated_update_own_fill_logs ON public.fill_logs;
+DROP POLICY IF EXISTS authenticated_delete_own_fill_logs ON public.fill_logs;
 CREATE POLICY authenticated_select_fill_logs ON public.fill_logs
     FOR SELECT TO authenticated
     USING ((SELECT auth.uid()) IS NOT NULL);
@@ -121,6 +128,9 @@ CREATE POLICY authenticated_delete_own_fill_logs ON public.fill_logs
     USING ((SELECT auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS authenticated_all_route_plans ON public.route_plans;
+DROP POLICY IF EXISTS authenticated_select_route_plans ON public.route_plans;
+DROP POLICY IF EXISTS authenticated_insert_route_plans ON public.route_plans;
+DROP POLICY IF EXISTS authenticated_delete_route_plans ON public.route_plans;
 CREATE POLICY authenticated_select_route_plans ON public.route_plans
     FOR SELECT TO authenticated
     USING ((SELECT auth.uid()) IS NOT NULL);

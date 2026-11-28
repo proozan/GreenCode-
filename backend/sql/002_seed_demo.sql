@@ -7,7 +7,7 @@ INSERT INTO public.neighborhoods (id, name, district)
 VALUES
     ('11111111-1111-1111-1111-111111111111', 'Caferağa', 'Kadıköy'),
     ('22222222-2222-2222-2222-222222222222', 'Osmanağa', 'Kadıköy')
-ON CONFLICT (district, name) DO NOTHING;
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.containers (neighborhood_id, code, location, capacity_liters)
 VALUES
