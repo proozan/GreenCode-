@@ -6,7 +6,8 @@ import asyncpg
 from fastapi import Depends
 
 from app.core.constants import compute_day_of_week
-from app.core.database import get_db_pool
+from app.core.database import get_optional_db_pool
+from app.core.demo_store import demo_store
 from app.measurements.repository import (
     MeasurementRepositoryProtocol,
     PostgresMeasurementRepository,
@@ -59,6 +60,8 @@ class MeasurementService:
 
 
 def get_measurement_service(
-    pool: asyncpg.Pool = Depends(get_db_pool),
+    pool: Optional[asyncpg.Pool] = Depends(get_optional_db_pool),
 ) -> MeasurementService:
+    if pool is None:
+        return MeasurementService(demo_store)
     return MeasurementService(PostgresMeasurementRepository(pool))

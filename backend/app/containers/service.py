@@ -10,7 +10,8 @@ from app.containers.repository import (
     PostgresContainerRepository,
 )
 from app.containers.schemas import ContainerItem, ContainerListResponse, CreateContainerRequest
-from app.core.database import get_db_pool
+from app.core.database import get_optional_db_pool
+from app.core.demo_store import demo_store
 
 
 class InvalidBBoxError(ValueError):
@@ -61,8 +62,10 @@ class ContainerService:
 
 
 def get_container_service(
-    pool: asyncpg.Pool = Depends(get_db_pool),
+    pool: Optional[asyncpg.Pool] = Depends(get_optional_db_pool),
 ) -> ContainerService:
+    if pool is None:
+        return ContainerService(demo_store)
     return ContainerService(PostgresContainerRepository(pool))
 
 

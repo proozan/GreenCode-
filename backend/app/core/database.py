@@ -2,7 +2,8 @@ from typing import Optional
 import asyncpg
 from fastapi import Depends, HTTPException, status
 
-from app.core.config import Settings, get_cached_settings
+from app.core.config import Settings
+from app.core.security import get_settings
 
 
 class DatabaseManager:
@@ -35,14 +36,17 @@ class DatabaseManager:
 db_manager = DatabaseManager()
 
 
-async def get_db_pool(
-    settings: Settings = Depends(get_cached_settings),
-) -> asyncpg.Pool:
+async def get_optional_db_pool(
+    settings: Settings = Depends(get_settings),
+) -> Optional[asyncpg.Pool]:
     if db_manager.pool is not None:
         return db_manager.pool
-    if not settings.database_url:
+    dsn = settings.database_url.strip()
+    if dsn:
+        return await db_manager.connect(dsn)
+    if settings.app_env.lower() == "production":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="DATABASE_URL yapılandırılmamış. Lütfen backend/.env dosyasını kontrol edin.",
+            detail="DATABASE_URL yapılandırılmamış. Lütfen ortam değişkenlerini kontrol edin.",
         )
-    return await db_manager.connect(settings.database_url)
+    return None

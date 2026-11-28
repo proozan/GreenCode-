@@ -7,7 +7,8 @@ from fastapi import Depends
 
 from app.core.config import Settings
 from app.core.constants import compute_day_of_week
-from app.core.database import get_db_pool
+from app.core.database import get_optional_db_pool
+from app.core.demo_store import demo_store
 from app.core.security import get_settings
 from app.routing.provider import MatrixProvider, ResilientMatrixProvider
 from app.routing.repository import PostgresRoutingRepository, RoutingRepositoryProtocol
@@ -208,11 +209,12 @@ class RoutingService:
 
 
 def get_routing_service(
-    pool: asyncpg.Pool = Depends(get_db_pool),
+    pool: Optional[asyncpg.Pool] = Depends(get_optional_db_pool),
     settings: Settings = Depends(get_settings),
 ) -> RoutingService:
     provider = ResilientMatrixProvider(
         ors_api_key=settings.ors_api_key,
         ors_base_url=settings.ors_base_url,
     )
-    return RoutingService(PostgresRoutingRepository(pool), provider)
+    repo = demo_store if pool is None else PostgresRoutingRepository(pool)
+    return RoutingService(repo, provider)

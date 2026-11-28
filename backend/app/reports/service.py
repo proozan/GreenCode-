@@ -4,7 +4,8 @@ import asyncpg
 from fastapi import Depends
 
 from app.core.constants import DAY_NAMES_TR
-from app.core.database import get_db_pool
+from app.core.database import get_optional_db_pool
+from app.core.demo_store import demo_store
 from app.reports.repository import PostgresReportRepository, ReportRepositoryProtocol
 from app.reports.schemas import DailyTrendPoint, NeighborhoodReportResponse, PeriodMonths
 
@@ -60,6 +61,8 @@ class ReportService:
 
 
 def get_report_service(
-    pool: asyncpg.Pool = Depends(get_db_pool),
+    pool: Optional[asyncpg.Pool] = Depends(get_optional_db_pool),
 ) -> ReportService:
+    if pool is None:
+        return ReportService(demo_store)
     return ReportService(PostgresReportRepository(pool))
