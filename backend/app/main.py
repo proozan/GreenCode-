@@ -2,8 +2,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.containers.router import router as containers_router
 from app.core.config import get_cached_settings
 from app.core.database import db_manager
+from app.measurements.router import router as measurements_router
 
 
 @asynccontextmanager
@@ -34,6 +36,9 @@ def create_app() -> FastAPI:
     @application.get("/health", tags=["system"])
     async def health_check() -> dict[str, str]:
         return {"status": "ok", "service": "eco-route-backend"}
+
+    application.include_router(containers_router)
+    application.include_router(measurements_router)
 
     return application
 
