@@ -31,10 +31,10 @@ class InMemoryDemoStore:
 
     def _seed_initial_data(self) -> None:
         seed_containers = [
-            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001"), CAFERAGA_ID, "IAU-T01", 40.99175, 28.79750, 800),
-            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002"), CAFERAGA_ID, "IAU-T02", 40.99340, 28.80120, 800),
-            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003"), CAFERAGA_ID, "IAU-T03", 40.99420, 28.79310, 1100),
-            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004"), CAFERAGA_ID, "IAU-T04", 40.98920, 28.80380, 800),
+            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001"), CAFERAGA_ID, "IAU-T01", 40.991819, 28.798059, 800),
+            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002"), CAFERAGA_ID, "IAU-T02", 40.993323, 28.801202, 800),
+            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003"), CAFERAGA_ID, "IAU-T03", 40.994186, 28.793097, 1100),
+            (UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004"), CAFERAGA_ID, "IAU-T04", 40.989401, 28.803651, 800),
         ]
         for cid, nid, code, lat, lng, cap in seed_containers:
             self.containers[cid] = {

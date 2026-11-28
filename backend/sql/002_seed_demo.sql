@@ -13,19 +13,19 @@ SET name = EXCLUDED.name, district = EXCLUDED.district;
 -- Eski örnek Kadıköy konteynerlerini temizle
 DELETE FROM public.containers WHERE code LIKE 'KDK-%';
 
--- 2. İAÜ T Blok ve yakın çevresi 10 hazır konteyner (~300m-900m gerçekçi dağınık sokak yerleşimi, ST_MakePoint(lng, lat))
+-- 2. İAÜ T Blok ve yakın çevresi 10 hazır konteyner (OSRM ile %100 gerçek yol kenarına oturtulmuş koordinatlar, ST_MakePoint(lng, lat))
 INSERT INTO public.containers (id, neighborhood_id, code, location, capacity_liters)
 VALUES
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001', '11111111-1111-1111-1111-111111111111', 'IAU-T01', ST_SetSRID(ST_MakePoint(28.79750, 40.99175), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002', '11111111-1111-1111-1111-111111111111', 'IAU-T02', ST_SetSRID(ST_MakePoint(28.80120, 40.99340), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003', '11111111-1111-1111-1111-111111111111', 'IAU-T03', ST_SetSRID(ST_MakePoint(28.79310, 40.99420), 4326)::geography, 1100),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004', '11111111-1111-1111-1111-111111111111', 'IAU-T04', ST_SetSRID(ST_MakePoint(28.80380, 40.98920), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa005', '11111111-1111-1111-1111-111111111111', 'IAU-T05', ST_SetSRID(ST_MakePoint(28.79050, 40.98960), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa006', '11111111-1111-1111-1111-111111111111', 'IAU-T06', ST_SetSRID(ST_MakePoint(28.80650, 40.99480), 4326)::geography, 1100),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa007', '11111111-1111-1111-1111-111111111111', 'IAU-T07', ST_SetSRID(ST_MakePoint(28.78820, 40.99610), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa008', '11111111-1111-1111-1111-111111111111', 'IAU-T08', ST_SetSRID(ST_MakePoint(28.79860, 40.98680), 4326)::geography, 800),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa009', '11111111-1111-1111-1111-111111111111', 'IAU-T09', ST_SetSRID(ST_MakePoint(28.80490, 40.99190), 4326)::geography, 1100),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa010', '11111111-1111-1111-1111-111111111111', 'IAU-T10', ST_SetSRID(ST_MakePoint(28.79640, 40.99780), 4326)::geography, 800)
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa001', '11111111-1111-1111-1111-111111111111', 'IAU-T01', ST_SetSRID(ST_MakePoint(28.798059, 40.991819), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa002', '11111111-1111-1111-1111-111111111111', 'IAU-T02', ST_SetSRID(ST_MakePoint(28.801202, 40.993323), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa003', '11111111-1111-1111-1111-111111111111', 'IAU-T03', ST_SetSRID(ST_MakePoint(28.793097, 40.994186), 4326)::geography, 1100),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa004', '11111111-1111-1111-1111-111111111111', 'IAU-T04', ST_SetSRID(ST_MakePoint(28.803651, 40.989401), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa005', '11111111-1111-1111-1111-111111111111', 'IAU-T05', ST_SetSRID(ST_MakePoint(28.790121, 40.989538), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa006', '11111111-1111-1111-1111-111111111111', 'IAU-T06', ST_SetSRID(ST_MakePoint(28.807033, 40.996453), 4326)::geography, 1100),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa007', '11111111-1111-1111-1111-111111111111', 'IAU-T07', ST_SetSRID(ST_MakePoint(28.788194, 40.996099), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa008', '11111111-1111-1111-1111-111111111111', 'IAU-T08', ST_SetSRID(ST_MakePoint(28.798455, 40.986629), 4326)::geography, 800),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa009', '11111111-1111-1111-1111-111111111111', 'IAU-T09', ST_SetSRID(ST_MakePoint(28.803638, 40.991918), 4326)::geography, 1100),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa010', '11111111-1111-1111-1111-111111111111', 'IAU-T10', ST_SetSRID(ST_MakePoint(28.796680, 40.997806), 4326)::geography, 800)
 ON CONFLICT (code) DO UPDATE
 SET
     neighborhood_id = EXCLUDED.neighborhood_id,
