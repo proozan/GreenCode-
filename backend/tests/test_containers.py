@@ -109,6 +109,7 @@ def _create_test_client(repo: Optional[InMemoryContainerRepo] = None) -> TestCli
     app.dependency_overrides[get_settings] = lambda: Settings(
         supabase_url="https://wujrzqnsyuhtxyzqlnma.supabase.co",
         supabase_jwt_secret=TEST_SECRET,
+        auth_required=True,
     )
     app.dependency_overrides[get_container_service] = lambda: ContainerService(fake_repo)
     return TestClient(app)

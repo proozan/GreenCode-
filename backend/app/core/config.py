@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     cors_origins: str = "*"
+    auth_required: bool = True
 
     supabase_url: str = ""
     supabase_anon_key: str = ""

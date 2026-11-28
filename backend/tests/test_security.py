@@ -17,6 +17,7 @@ def _build_test_app() -> FastAPI:
         supabase_jwt_secret=TEST_SECRET,
         database_url="",
         ors_api_key="",
+        auth_required=True,
     )
 
     @app.get("/protected")
@@ -59,3 +60,26 @@ def test_jwt_auth_rejects_missing_or_invalid_token():
 
     res_bad = client.get("/protected", headers={"Authorization": "Bearer invalid.token.here"})
     assert res_bad.status_code == 401
+
+
+def test_jwt_auth_allows_anonymous_when_auth_required_is_false():
+    app = FastAPI()
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        supabase_url="https://wujrzqnsyuhtxyzqlnma.supabase.co",
+        supabase_jwt_secret="",
+        auth_required=False,
+    )
+
+    @app.get("/protected")
+    async def protected_route(user: AuthenticatedUser = Depends(get_current_user)):
+        return {"user_id": user.user_id, "role": user.role}
+
+    client = TestClient(app)
+
+    res_no_header = client.get("/protected")
+    assert res_no_header.status_code == 200
+    assert res_no_header.json() == {"user_id": "anonymous", "role": "authenticated"}
+
+    res_any_bearer = client.get("/protected", headers={"Authorization": "Bearer dummy"})
+    assert res_any_bearer.status_code == 200
+    assert res_any_bearer.json() == {"user_id": "anonymous", "role": "authenticated"}

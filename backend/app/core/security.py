@@ -34,6 +34,8 @@ async def get_current_user(
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedUser:
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
+        if not settings.auth_required:
+            return AuthenticatedUser(user_id="anonymous", role="authenticated")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Eksik veya geçersiz Authorization Bearer başlığı.",
@@ -56,6 +58,8 @@ async def get_current_user(
             )
         else:
             if not settings.supabase_jwt_secret:
+                if not settings.auth_required:
+                    return AuthenticatedUser(user_id="anonymous", role="authenticated")
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="SUPABASE_JWT_SECRET yapılandırılmamış.",
@@ -69,6 +73,8 @@ async def get_current_user(
     except HTTPException:
         raise
     except jwt.PyJWTError as exc:
+        if not settings.auth_required:
+            return AuthenticatedUser(user_id="anonymous", role="authenticated")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Geçersiz veya süresi dolmuş erişim token'ı.",
@@ -77,6 +83,8 @@ async def get_current_user(
 
     user_id = payload.get("sub")
     if not user_id:
+        if not settings.auth_required:
+            return AuthenticatedUser(user_id="anonymous", role="authenticated")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token içinde kullanıcı kimliği (sub) bulunamadı.",

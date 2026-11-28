@@ -81,6 +81,7 @@ def _create_test_client(repo: InMemoryMeasurementRepo) -> TestClient:
     app.dependency_overrides[get_settings] = lambda: Settings(
         supabase_url="https://wujrzqnsyuhtxyzqlnma.supabase.co",
         supabase_jwt_secret=TEST_SECRET,
+        auth_required=True,
     )
     app.dependency_overrides[get_measurement_service] = lambda: MeasurementService(repo)
     return TestClient(app)
