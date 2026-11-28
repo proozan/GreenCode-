@@ -49,7 +49,7 @@ async def verify_live_stack() -> None:
         # 1. GET /containers (neighborhood + PostGIS bbox)
         by_nb = await container_svc.list_containers(neighborhood_id=NEIGHBORHOOD_ID)
         by_bbox = await container_svc.list_containers(
-            min_lat=40.989, min_lng=28.794, max_lat=40.995, max_lng=28.802
+            min_lat=40.984, min_lng=28.785, max_lat=41.000, max_lng=28.810
         )
         assert len(by_nb.containers) == 10, f"Beklenen 10 konteyner, gelen {len(by_nb.containers)}"
         assert len(by_bbox.containers) == 10, f"BBox beklenen 10, gelen {len(by_bbox.containers)}"
