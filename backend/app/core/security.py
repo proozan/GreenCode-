@@ -17,6 +17,7 @@ class AuthenticatedUser:
     user_id: str
     role: str = "authenticated"
     email: Optional[str] = None
+    app_role: Optional[str] = None
 
 
 def get_settings() -> Settings:
@@ -26,7 +27,7 @@ def get_settings() -> Settings:
 @lru_cache(maxsize=4)
 def _get_jwks_client(supabase_url: str) -> PyJWKClient:
     jwks_url = f"{supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
-    return PyJWKClient(jwks_url)
+    return PyJWKClient(jwks_url, lifespan=3600)
 
 
 async def get_current_user(
@@ -43,6 +44,9 @@ async def get_current_user(
         )
 
     token = credentials.credentials
+    expected_issuer = (
+        f"{settings.supabase_url.rstrip('/')}/auth/v1" if settings.supabase_url.strip() else None
+    )
 
     try:
         unverified_header = jwt.get_unverified_header(token)
@@ -62,7 +66,7 @@ async def get_current_user(
                     return AuthenticatedUser(user_id="anonymous", role="authenticated")
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="SUPABASE_JWT_SECRET yapılandırılmamış.",
+                    detail="HS256 token doğrulaması için SUPABASE_JWT_SECRET yapılandırılmamış.",
                 )
             payload = jwt.decode(
                 token,
@@ -81,6 +85,16 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
+    token_issuer = payload.get("iss")
+    if expected_issuer and token_issuer and str(token_issuer).rstrip("/") != expected_issuer:
+        if not settings.auth_required:
+            return AuthenticatedUser(user_id="anonymous", role="authenticated")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token sağlayıcısı (iss) bu Supabase projesiyle eşleşmiyor.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     user_id = payload.get("sub")
     if not user_id:
         if not settings.auth_required:
@@ -91,8 +105,20 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    role = str(payload.get("role", ""))
+    if settings.auth_required and role != "authenticated":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Korumalı uç noktalara yalnızca giriş yapmış (authenticated) kullanıcılar erişebilir.",
+        )
+
+    # Supabase güvenlik kuralı: ASLA user_metadata okuma; yalnızca sunucu kontrollü app_metadata kullan!
+    app_meta = payload.get("app_metadata")
+    app_role = str(app_meta["role"]) if isinstance(app_meta, dict) and "role" in app_meta else None
+
     return AuthenticatedUser(
         user_id=str(user_id),
-        role=str(payload.get("role", "authenticated")),
+        role=role or "authenticated",
         email=payload.get("email"),
+        app_role=app_role,
     )
